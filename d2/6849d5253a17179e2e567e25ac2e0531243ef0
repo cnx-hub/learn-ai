@@ -1,0 +1,24 @@
+knowledge-hub-backend/docker-compose.yml
+  h_9cadd66452b295 161-176
+knowledge-hub-backend/src/app.module.ts
+  h_9cadd66452b295 5-7,10-11,16-18,41
+knowledge-hub-backend/src/document/document.service.ts
+  h_9cadd66452b295 266,270-272,303,317-318,334-343
+knowledge-hub-backend/src/mq/document-pipeline.publisher.ts
+  h_9cadd66452b295 4-19,25,34-52,71-168
+knowledge-hub-backend/src/mq/messages/pipeline.messages.ts
+  h_9cadd66452b295 1-2,9-28
+knowledge-hub-backend/src/mq/mq.constants.ts
+  h_9cadd66452b295 4,10-13,17-18,20,22-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d26849d5253a17179e2e567e25ac2e0531243ef0",
+  "prompts": {},
+  "humans": {
+    "h_9cadd66452b295": {
+      "author": "judy.chen <judy.chen@temu.com>"
+    }
+  }
+}
