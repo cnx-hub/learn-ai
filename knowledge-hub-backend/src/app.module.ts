@@ -1,19 +1,21 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { DocumentModule } from './document/document.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { DocumentModule } from './document/document.module';
 import { DocumentEntity } from './document/entities/document.entity';
-import { StorageModule } from './storage/storage.module';
-import { PipelineModule } from './pipeline/pipeline.module';
 import { MqModule } from './mq/mq.module';
+import { PipelineModule } from './pipeline/pipeline.module';
+import { StorageModule } from './storage/storage.module';
 
 @Module({
   imports: [
-    DocumentModule,
     ConfigModule.forRoot({ isGlobal: true }),
+    PipelineModule,
+    MqModule,
+    StorageModule,
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -36,9 +38,7 @@ import { MqModule } from './mq/mq.module';
         ),
       }),
     }),
-    StorageModule,
-    PipelineModule,
-    MqModule,
+    DocumentModule,
   ],
   controllers: [AppController],
   providers: [AppService],
