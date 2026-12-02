@@ -6,13 +6,12 @@ import {
 } from '../document/schemas/document-content.schema';
 import { ChunkingService } from './chunking.service';
 import { EmbeddingService } from './embedding.service';
-import { VectorIndexService } from './vector-index.service';
+import { ExtractionService } from './extraction.service';
+import { GraphBuildService } from './graph-build.service';
 import { PipelineOrchestrator } from './pipeline.orchestrator';
+import { SearchIndexService } from './search-index.service';
+import { VectorIndexService } from './vector-index.service';
 
-/**
- * 文档处理管线：分块 → 向量化（后续可扩展 ES 写入）
- * 仅提供 Provider，供其他模块注入使用。
- */
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -23,8 +22,16 @@ import { PipelineOrchestrator } from './pipeline.orchestrator';
     ChunkingService,
     EmbeddingService,
     VectorIndexService,
+    SearchIndexService,
+    ExtractionService,
+    GraphBuildService,
     PipelineOrchestrator,
   ],
-  exports: [PipelineOrchestrator, VectorIndexService],
+  exports: [
+    PipelineOrchestrator,
+    VectorIndexService,
+    SearchIndexService,
+    GraphBuildService,
+  ],
 })
 export class PipelineModule {}
