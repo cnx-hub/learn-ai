@@ -1,0 +1,14 @@
+knowledge-hub-backend/src/mq/rabbitmq.service.ts
+  h_9cadd66452b295 14-17,21-25,52,64,187-200,202-207,212,214-222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d2964767262f05093fcc5b8a596f03a85858368",
+  "prompts": {},
+  "humans": {
+    "h_9cadd66452b295": {
+      "author": "judy.chen <judy.chen@temu.com>"
+    }
+  }
+}
