@@ -11,9 +11,18 @@ import amqp, {
 } from 'amqp-connection-manager';
 import { ConfirmChannel, ConsumeMessage } from 'amqplib';
 import {
+  KG_GRAPH_EXCHANGE,
+  KG_GRAPH_QUEUE,
+  KG_RK_BUILD_BY_IDS,
+  KG_RK_DELETE,
   RAG_REINDEX_EXCHANGE,
   RAG_REINDEX_QUEUE,
   RAG_RK_BY_IDS,
+  RAG_RK_DELETE,
+  SEARCH_INDEX_EXCHANGE,
+  SEARCH_INDEX_QUEUE,
+  SEARCH_RK_DELETE,
+  SEARCH_RK_INDEX,
 } from './mq.constants';
 
 export type MessageHandler = (msg: ConsumeMessage) => Promise<void> | void;
@@ -40,19 +49,19 @@ export class RabbitMqService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn('RabbitMQ 已禁用（RABBITMQ_ENABLED=false）');
       return;
     }
+
     const url = this.config.get<string>(
       'RABBITMQ_URL',
       'amqp://guest:guest@localhost:5672',
     );
-
     const safeUrl = this.redactAmqpUrl(url);
     const timeoutMs = Number(
       this.config.get<string>('RABBITMQ_CONNECT_TIMEOUT_MS', '15000'),
     );
 
     this.logger.log(`正在连接 RabbitMQ：${safeUrl}（超时 ${timeoutMs}ms）`);
-    this.connection = amqp.connect([url]);
 
+    this.connection = amqp.connect([url]);
     this.connection.on('connect', (arg) => {
       const connectedUrl =
         typeof arg === 'object' && arg && 'url' in arg
@@ -175,26 +184,42 @@ export class RabbitMqService implements OnModuleInit, OnModuleDestroy {
     await ch.assertExchange(RAG_REINDEX_EXCHANGE, 'topic', { durable: true });
     await ch.assertQueue(RAG_REINDEX_QUEUE, { durable: true });
     await ch.bindQueue(RAG_REINDEX_QUEUE, RAG_REINDEX_EXCHANGE, RAG_RK_BY_IDS);
+    await ch.bindQueue(RAG_REINDEX_QUEUE, RAG_REINDEX_EXCHANGE, RAG_RK_DELETE);
 
-    this.logger.log('RabbitMQ 拓扑已声明（RAG）');
+    await ch.assertExchange(SEARCH_INDEX_EXCHANGE, 'topic', { durable: true });
+    await ch.assertQueue(SEARCH_INDEX_QUEUE, { durable: true });
+    await ch.bindQueue(
+      SEARCH_INDEX_QUEUE,
+      SEARCH_INDEX_EXCHANGE,
+      SEARCH_RK_INDEX,
+    );
+    await ch.bindQueue(
+      SEARCH_INDEX_QUEUE,
+      SEARCH_INDEX_EXCHANGE,
+      SEARCH_RK_DELETE,
+    );
+
+    await ch.assertExchange(KG_GRAPH_EXCHANGE, 'topic', { durable: true });
+    await ch.assertQueue(KG_GRAPH_QUEUE, { durable: true });
+    await ch.bindQueue(KG_GRAPH_QUEUE, KG_GRAPH_EXCHANGE, KG_RK_BUILD_BY_IDS);
+    await ch.bindQueue(KG_GRAPH_QUEUE, KG_GRAPH_EXCHANGE, KG_RK_DELETE);
+
+    this.logger.log('RabbitMQ 拓扑已声明（RAG + Search + KG）');
   }
 
   private async bindConsumers(ch: ConfirmChannel) {
     for (const [queue, handler] of this.handlers.entries()) {
-      await ch.consume(queue, (msg) => {
+      await ch.consume(queue, async (msg) => {
         if (!msg) return;
-        // consume 回调签名要求返回 void，异步处理用 void 显式丢弃 Promise
-        void (async () => {
-          try {
-            await handler(msg);
-            ch.ack(msg);
-          } catch (error) {
-            this.logger.error(
-              `消费失败 queue=${queue}: ${this.errorMessage(error)}`,
-            );
-            ch.nack(msg, false, false);
-          }
-        })();
+        try {
+          await handler(msg);
+          ch.ack(msg);
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : String(error);
+          this.logger.error(`消费失败 queue=${queue}: ${message}`);
+          ch.nack(msg, false, false);
+        }
       });
       this.logger.log(`已注册消费者：${queue}`);
     }
